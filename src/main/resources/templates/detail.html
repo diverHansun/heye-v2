@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{parts :: head('商品详情')}"></head>
+<body>
+<th:block th:replace="~{parts :: top('shop')}"></th:block>
+<main class="wrap ">
+  <div class="crumb"><a href="/">助农商城</a> <svg class="icon" aria-hidden="true"><use href="/icons.svg#next"></use></svg> <span th:text="${p.category}"></span></div>
+  <section class="panel product">
+    <img class="cover" th:src="${p.image}" th:alt="${p.name}">
+    <div class="info">
+      <div class="between"><a class="tag" th:href="@{/trace(code=${p.code})}"><svg class="icon" aria-hidden="true"><use href="/icons.svg#shield"></use></svg> 批次可溯源</a>
+        <form th:if="${me!=null}" method="post" th:action="@{/favorites/{id}(id=${p.id})}">
+          <button class="textlink" th:classappend="${liked}?'liked'"><svg class="icon" aria-hidden="true"><use href="/icons.svg#heart"></use></svg> <span th:text="${liked?'已收藏':'收藏'}"></span></button>
+        </form>
+        <a th:unless="${me!=null}" class="textlink" href="/login"><svg class="icon" aria-hidden="true"><use href="/icons.svg#heart"></use></svg> 登录收藏</a>
+      </div>
+      <h1 th:text="${p.name}"></h1>
+      <div class="origin"><svg class="icon" aria-hidden="true"><use href="/icons.svg#pin"></use></svg> <span th:text="${p.origin}"></span></div>
+      <p th:text="${p.description}"></p>
+      <div class="prices"><span class="price">¥<strong th:text="${p.price}"></strong></span><small th:text="' / ' + ${p.spec}"></small></div>
+      <div th:if="${me!=null && me.id==p.owner.id}">
+        <p>这是你店铺的商品，不能自行购买或评价。</p>
+        <a class="btn soft" th:href="@{/manage/items/{id}(id=${p.id})}">管理批次</a>
+      </div>
+      <form th:if="${p.available && p.stock>0 && (me==null || me.id!=p.owner.id)}" th:action="@{/cart/{id}(id=${p.id})}" method="post">
+        <div class="row"><div class="stepper">
+          <button type="button" data-step="-1" aria-label="减少"><svg class="icon" aria-hidden="true"><use href="/icons.svg#minus"></use></svg></button>
+          <input type="number" min="1" th:max="${p.stock>99?99:p.stock}" name="count" value="1" aria-label="购买数量" required>
+          <button type="button" data-step="1" aria-label="增加"><svg class="icon" aria-hidden="true"><use href="/icons.svg#plus"></use></svg></button>
+        </div><small th:text="'库存 ' + ${p.stock} + ' 件'"></small></div>
+        <div class="row"><button class="btn soft"><svg class="icon" aria-hidden="true"><use href="/icons.svg#cart"></use></svg> 加入购物车</button>
+          <button class="btn" name="action" value="buy">去结算 <svg class="icon" aria-hidden="true"><use href="/icons.svg#right"></use></svg></button></div>
+      </form>
+      <p th:unless="${p.available && p.stock>0}" th:text="${p.available?'本批次已售罄':'本批次暂停销售'}"></p>
+    </div>
+  </section>
+  <div class="split">
+    <section class="panel"><div class="between"><h2>批次档案</h2><a class="textlink" th:href="@{/trace(code=${p.code})}">查看溯源码 <svg class="icon" aria-hidden="true"><use href="/icons.svg#right"></use></svg></a></div>
+      <ol th:replace="~{parts :: steps}"></ol></section>
+    <aside class="panel"><h2><svg class="icon" aria-hidden="true"><use href="/icons.svg#farm"></use></svg> <span th:text="${p.owner.nickname}"></span></h2>
+      <p th:text="${p.owner.intro}"></p><a th:if="${p.owner.enabled}" class="textlink" th:href="@{/(farm=${p.owner.id})}">更多农户商品 <svg class="icon" aria-hidden="true"><use href="/icons.svg#right"></use></svg></a>
+      <div th:replace="~{parts :: qr}"></div></aside>
+  </div>
+  <section class="panel product-feedback" id="reviews">
+    <div class="between"><h2>商品评价 <small th:text="'（'+${feedback.items.size()}+'）'"></small></h2>
+      <strong th:if="${feedback.average!=null}" class="stars" th:text="'★ '+${feedback.average}+' / 5'"></strong></div>
+    <p th:if="${feedback.items.isEmpty()}">暂时没有评价。确认收货后，欢迎分享你的感受。</p>
+    <article class="feedback" th:each="item:${feedback.items}">
+      <div class="between"><b th:text="${item.author}"></b><small th:text="${item.createdAt}"></small></div>
+      <span class="stars" th:text="${item.stars}"></span><p th:text="${item.content}"></p>
+    </article>
+  </section>
+</main>
+<footer th:replace="~{parts :: footer}"></footer>
+</body></html>

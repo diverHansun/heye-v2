@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{parts :: head('消息中心')}"></head>
+<body>
+<th:block th:replace="~{parts :: top('manage')}"></th:block>
+<main class="wrap desk ">
+  <div th:replace="~{desk :: links('notifications')}"></div>
+  <div class="title between"><div><h1>消息中心</h1><p th:text="'还有 '+${badge.count}+' 条未读消息'"></p></div>
+    <form method="post" th:action="@{/notifications/read-all}"><button class="btn soft" th:disabled="${badge.count==0}"><svg class="icon" aria-hidden="true"><use href="/icons.svg#check"></use></svg> 全部已读</button></form>
+  </div>
+  <div class="tabs"><a href="/notifications" th:classappend="${!unread}?'selected'">全部消息</a>
+    <a href="/notifications?unread=true" th:classappend="${unread}?'selected'">只看未读</a></div>
+  <section class="panel inbox">
+    <div class="quiet" th:if="${messages.isEmpty()}" th:text="${unread?'所有消息已读':'暂时没有消息'}"></div>
+    <article th:each="msg:${messages}" class="between message" th:classappend="${!msg.seen}?'unseen'">
+      <div class="grow"><h3 th:text="${msg.title}"></h3>
+        <p th:text="${msg.detail}"></p><small th:text="${msg.time}"></small></div>
+      <div class="row">
+        <form th:unless="${msg.seen}" method="post" th:action="@{/notifications/{id}/read(id=${msg.id})}"><button class="btn plain compact">标记已读</button></form>
+        <form method="post" th:action="@{/notifications/{id}/open(id=${msg.id})}"><button class="textlink">查看详情 <svg class="icon" aria-hidden="true"><use href="/icons.svg#right"></use></svg></button></form>
+      </div>
+    </article>
+  </section>
+</main>
+<footer th:replace="~{parts :: footer}"></footer>
+</body></html>

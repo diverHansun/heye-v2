@@ -1,0 +1,31 @@
+target/
+.idea/
+*.iml
+*.db
+*.db-*
+*.jar
+*.log
+.vscode/
+
+# 本机运行状态和私人备份
+/stop-v2-preview.bat
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.db.*
+*.bak
+*.zip
+*.7z
+private-*/
+backups/
+
+# 本地环境配置
+.env
+.env.*
+!.env.example
+application-local.properties
+application-local.yml
+application-local.yaml
+*.key
+*.p12
+*.pem

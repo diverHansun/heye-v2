@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{parts :: head('商品评价')}"></head>
+<body>
+<th:block th:replace="~{parts :: top(${mine?'orders':'manage'})}"></th:block>
+<main class="wrap desk ">
+
+  <th:block th:unless="${mine}"><div th:replace="~{desk :: links('reviews')}"></div></th:block>
+  <div class="title between"><h1 th:text="${mine?'我的评价':(me.admin?'评价管理':'收到的评价')}"></h1>
+    <a class="textlink" th:if="${mine}" href="/orders">查看我的订单 <svg class="icon" aria-hidden="true"><use href="/icons.svg#right"></use></svg></a>
+    <small th:unless="${mine}" th:text="'共 '+${reviews.size()}+' 条评价'"></small></div>
+  <div class="panel quiet" th:if="${reviews.isEmpty()}" th:text="${mine?'暂无评价，确认收货后可在订单中评价。':'暂无商品评价'}"></div>
+  <article class="panel review" th:each="item:${reviews}" th:id="'review-'+${item.id}">
+    <div class="between"><a class="row" th:href="@{/products/{id}(id=${item.product.id})}">
+      <img class="thumb" th:src="${item.product.image}" alt=""><div><b th:text="${item.product.name}"></b><br><small th:text="${item.product.owner.nickname}+' · '+${item.product.code}"></small></div></a>
+      <span class="tag" th:text="${item.hidden?'已隐藏':'已公开'}"></span>
+    </div>
+    <div class="feedback"><span class="stars" th:text="${item.stars}"></span>
+      <p th:text="${item.content}"></p><div class="between"><small th:text="${item.author}+'　'+${item.createdAt}"></small>
+        <form th:if="${!mine && me.admin}" method="post" th:action="@{/admin/reviews/{id}/visibility(id=${item.id})}">
+          <input type="hidden" name="hidden" th:value="${!item.hidden}">
+          <button class="btn plain compact" th:text="${item.hidden?'恢复公开':'隐藏评价'}"></button>
+        </form>
+      </div>
+    </div>
+  </article>
+</main>
+<footer th:replace="~{parts :: footer}"></footer>
+</body></html>

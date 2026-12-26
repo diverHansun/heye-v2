@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{parts :: head('评价商品')}"></head>
+<body>
+<th:block th:replace="~{parts :: top('orders')}"></th:block>
+<main class="wrap desk form-width">
+
+  <div class="title between"><h1>评价商品</h1><a href="/orders" class="textlink">返回我的订单</a></div>
+  <form class="panel form" method="post" th:action="@{/reviews}">
+    <input type="hidden" name="line" th:value="${line.id}">
+    <div class="mini-row"><img class="thumb" th:src="${line.product.image}" alt="">
+      <div><h3 th:text="${line.product.name}"></h3><small th:text="${line.product.owner.nickname}+' · '+${line.product.code}"></small></div>
+    </div>
+    <fieldset><legend>这次购买体验怎么样？</legend>
+      <div class="star-pick">
+        <label th:each="n:${#numbers.sequence(5,1,-1)}">
+          <input type="radio" name="rating" required th:value="${n}" th:aria-label="${n}+' 星'">
+          <span th:title="${n}+' 星'">★</span>
+        </label>
+      </div>
+    </fieldset>
+    <label>评价内容<textarea required rows="5" name="content" maxlength="500" placeholder="说说口感、新鲜度、包装或配送体验"></textarea></label>
+    <small>每条订单明细只能评价一次，评价将以你的昵称公开显示。请勿填写地址和电话。</small>
+    <button class="btn">发布评价</button>
+  </form>
+</main>
+<footer th:replace="~{parts :: footer}"></footer>
+</body></html>

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{parts :: head('账号管理')}"></head>
+<body>
+<th:block th:replace="~{parts :: top('manage')}"></th:block>
+<main class="wrap desk ">
+
+  <th:block th:if="${farms}"><div th:replace="~{desk :: links('farmers')}"></div></th:block>
+  <th:block th:unless="${farms}"><div th:replace="~{desk :: links('users')}"></div></th:block>
+  <div class="title between"><h1 th:text="${farms?'农户管理':'用户管理'}"></h1>
+    <form class="search" method="get"><input type="search" name="q" th:value="${q}" placeholder="按账号或名称搜索" aria-label="按账号或名称搜索">
+      <button aria-label="搜索"><svg class="icon" aria-hidden="true"><use href="/icons.svg#search"></use></svg></button></form>
+  </div>
+  <details class="panel open-farm" th:if="${farms}">
+    <summary class="textlink"><svg class="icon" aria-hidden="true"><use href="/icons.svg#plus"></use></svg> 新增农户</summary>
+    <form method="post" class="form" th:action="@{/admin/farmers}">
+      <div class="grid2">
+        <label>登录账号<input name="username" pattern="[A-Za-z0-9_]{4,20}" maxlength="20" placeholder="4 至 20 位字母、数字或下划线" required></label>
+        <label>初始密码<input type="password" name="password" autocomplete="new-password" placeholder="至少 8 个字符" minlength="8" required></label>
+      </div>
+      <section th:replace="~{desk :: profile}"></section><button class="btn">开通农户账号</button>
+    </form>
+  </details>
+  <section class="panel accounts">
+    <div class="between"><b th:text="'共 '+${rows.size()}+' 个账号'"></b><a th:if="${q!=''}" class="textlink" th:href="${farms?'/admin/farmers':'/admin/users'}">清除搜索</a></div>
+    <p class="hint" th:text="${farms?'停用后，农户无法登录，商品暂停销售。既有订单由管理员处理，批次仍可追溯。':'停用后无法继续登录或操作。重新启用可恢复访问，历史订单保留。'}"></p>
+    <div th:if="${rows.isEmpty()}" class="quiet">没有匹配的账号</div>
+    <article th:each="a:${rows}" class="account-line">
+      <div class="between">
+        <div class="row"><span class="account-mark" th:text="${#strings.substring(a.nickname,0,1)}"></span>
+          <div><b th:text="${a.nickname}"></b><br><small th:text="'@'+${a.username}"></small></div></div>
+        <div class="row"><span th:class="${a.enabled?'tag':'tag inactive'}" th:text="${a.enabled?'使用中':'已停用'}"></span>
+          <form th:action="@{/admin/accounts/{id}/status(id=${a.id})}" method="post">
+            <input type="hidden" name="enabled" th:value="${!a.enabled}">
+            <button class="btn plain compact" th:text="${a.enabled?'停用账号':'重新启用'}"></button>
+          </form>
+        </div>
+      </div>
+      <details th:if="${farms}"><summary class="textlink">查看与编辑资料 <svg class="icon" aria-hidden="true"><use href="/icons.svg#down"></use></svg></summary>
+        <form class="form" method="post" th:action="@{/admin/farmers/{id}(id=${a.id})}" th:with="farm=${a}">
+          <section th:replace="~{desk :: profile}"></section><button class="btn">保存资料</button>
+        </form>
+      </details>
+    </article>
+  </section>
+</main>
+<footer th:replace="~{parts :: footer}"></footer>
+</body></html>

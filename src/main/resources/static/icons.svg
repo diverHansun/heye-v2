@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<symbol id="cart" viewBox="0 0 24 24"><path d="M2.5 3.5h2.6l2.7 12.1h11.4l2.3-8.3H6.2M9 20a.9.9 0 1 0 0-1.8A.9.9 0 0 0 9 20ZM18.5 20a.9.9 0 1 0 0-1.8.9.9 0 0 0 0 1.8Z"/></symbol>
+<symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4"/><path d="M4.5 21v-2a5.2 5.2 0 0 1 5.2-5h4.6a5.2 5.2 0 0 1 5.2 5v2"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></symbol>
+<symbol id="right" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+<symbol id="prev" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+<symbol id="next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5.5 5.5"/></symbol>
+<symbol id="scan" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m13-5v3a2 2 0 0 1-2 2h-3M3 12h18M8 8h8m-8 8h8"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 2c-3 2-6 3-9 3.5v5c0 5.5 3.5 9 9 11.5 5.5-2.5 9-6 9-11.5v-5C18 5 15 4 12 2Z"/><path d="m8 12 2.7 2.7L16 9"/></symbol>
+<symbol id="sprout" viewBox="0 0 24 24"><path d="M12 21v-6C12 6 5 8 2 7c0 5 2 9 10 9m0-3C10 5 17 2 22 3c0 7-3 10-10 10Z"/></symbol>
+<symbol id="leaf" viewBox="0 0 24 24"><path d="M20.5 2c-1 4-8 3-13 6-5 3-4 9 0 11 10 4 16-6 13-17ZM3 22l13-12"/></symbol>
+<symbol id="heart" viewBox="0 0 24 24"><path d="M12 21 3.5 12A5.7 5.7 0 0 1 12 4.5 5.7 5.7 0 0 1 20.5 12Z"/></symbol>
+<symbol id="box" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 20V12l9-5m-18 0 9 5m-4.5-7.5 9 5"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14m-7-7h14"/></symbol>
+<symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M6 6l1 15h10l1-15M9 6V3h6v3M10 10v7m4-7v7"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+<symbol id="farm" viewBox="0 0 24 24"><path d="m2 11 3-6 7-3 7 3 3 6M5 9v12h14V9M9 21v-8h6v8M11 8h2"/></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M3 17h18l-2-3v-4a7 7 0 0 0-14 0v4Zm7 3a2.5 2.5 0 0 0 4 0M12 2v1"/></symbol>
+<symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+<symbol id="report" viewBox="0 0 24 24"><path d="M3 20h18M6 16V9m6 7V4m6 12v-5"/></symbol>
+<symbol id="comment" viewBox="0 0 24 24"><path d="M6 3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-7l-6 4v-4a3 3 0 0 1-2-3V6a3 3 0 0 1 3-3Zm2 6h8m-8 4h5"/></symbol>
+<symbol id="truck" viewBox="0 0 24 24"><path d="M5 17H2V5h12v12H9m5 0h2m4 0h2v-5l-4-4h-4"/><circle cx="7" cy="17" r="2"/><circle cx="18" cy="17" r="2"/></symbol>
+<symbol id="wallet" viewBox="0 0 24 24"><path d="M20 8V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h15v-5M3 8h17v3m1 0h-5a2 2 0 0 0 0 4h5Z"/></symbol>
+<symbol id="warn" viewBox="0 0 24 24"><path d="m10 4-8 14a2 2 0 0 0 2 3h16a2 2 0 0 0 2-3L14 4a2.3 2.3 0 0 0-4 0ZM12 9v5m0 3v.1"/></symbol>
+</svg>

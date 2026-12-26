@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{parts :: head('溯源查询')}"></head>
+<body>
+<th:block th:replace="~{parts :: top('trace')}"></th:block>
+<main class="wrap narrow">
+  <section class="trace-main">
+    <div class="title"><h1><svg class="icon" aria-hidden="true"><use href="/icons.svg#scan"></use></svg> 溯源查询</h1><p>同一批次共用一个溯源码。输入包装或订单上的批次码，查看生产记录。</p></div>
+    <form class="lookup" action="/trace">
+      <input type="search" name="code" maxlength="32" th:value="${passport?.product?.code}" placeholder="请输入批次溯源码" aria-label="批次溯源码" required>
+      <button class="btn"><svg class="icon" aria-hidden="true"><use href="/icons.svg#search"></use></svg> 查询</button>
+    </form>
+    <div class="trace-samples" aria-label="示例批次">
+      <small>示例批次</small>
+      <a href="/trace?code=HY202602" th:attr="aria-current=${passport?.product?.code=='HY202602'?'page':null}">赣南脐橙</a>
+      <a href="/trace?code=HY202603" th:attr="aria-current=${passport?.product?.code=='HY202603'?'page':null}">五常大米</a>
+      <a href="/trace?code=HY202604" th:attr="aria-current=${passport?.product?.code=='HY202604'?'page':null}">甜玉米</a>
+      <a href="/trace?code=HY202606" th:attr="aria-current=${passport?.product?.code=='HY202606'?'page':null}">百花蜜</a>
+      <a href="/trace?code=HY202608" th:attr="aria-current=${passport?.product?.code=='HY202608'?'page':null}">高山绿茶</a>
+    </div>
+  </section>
+  <div class="split" th:if="${passport!=null}" th:with="p=${passport.product}">
+    <section class="panel"><div class="between"><h2>溯源时间线</h2><span class="tag" th:text="${passport.steps.size()}+' 条记录'"></span></div>
+      <small th:if="${passport.steps.size()>1}" th:text="${passport.steps[0].date}+' 至 '+${passport.steps[passport.steps.size()-1].date}"></small>
+      <ol th:replace="~{parts :: steps}"></ol>
+    </section>
+    <aside class="panel trace-card">
+      <a th:href="@{/products/{id}(id=${p.id})}"><img class="cover" th:src="${p.image}" th:alt="${p.name}"></a>
+      <h2 th:text="${p.name}"></h2>
+      <p><svg class="icon" aria-hidden="true"><use href="/icons.svg#pin"></use></svg> <span th:text="${p.origin}"></span><br><svg class="icon" aria-hidden="true"><use href="/icons.svg#farm"></use></svg> <span th:text="${p.farm}"></span></p>
+      <a class="textlink" th:href="@{/products/{id}(id=${p.id})}">查看商品 <svg class="icon" aria-hidden="true"><use href="/icons.svg#right"></use></svg></a>
+      <div th:replace="~{parts :: qr}"></div>
+    </aside>
+  </div>
+</main>
+<footer th:replace="~{parts :: footer}"></footer>
+</body></html>

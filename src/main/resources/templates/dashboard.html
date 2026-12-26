@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{parts :: head('经营概览')}"></head>
+<body>
+<th:block th:replace="~{parts :: top('manage')}"></th:block>
+<main class="wrap desk ">
+  <div th:replace="~{desk :: links('dashboard')}"></div>
+  <div class="desk-heading between">
+    <div><span class="eyebrow" th:text="${me.admin?'平台管理':'农户工作台'}"></span>
+      <h1 th:text="${me.admin?'全平台经营概览':me.nickname}"></h1></div>
+    <div class="row"><span class="date" th:text="${today}"></span>
+      <a class="btn" th:if="${me.admin}" href="/admin/farmers"><svg class="icon" aria-hidden="true"><use href="/icons.svg#farm"></use></svg> 管理农户</a>
+      <a class="btn" th:unless="${me.admin}" href="/manage/orders?state=PAID"><svg class="icon" aria-hidden="true"><use href="/icons.svg#truck"></use></svg> 去发货</a>
+    </div>
+  </div>
+  <div class="metrics">
+    <a href="/manage/orders?today=true" class="metric primary">
+      <span>今日订单 <svg class="icon" aria-hidden="true"><use href="/icons.svg#box"></use></svg></span><strong th:text="${todayRows.size()}"></strong><small>查看今天的下单记录 <svg class="icon" aria-hidden="true"><use href="/icons.svg#right"></use></svg></small>
+    </a>
+    <a th:href="${me.admin?'/admin/statistics':'/farmer/statistics'}" class="metric">
+      <span>今日订单实付 <svg class="icon" aria-hidden="true"><use href="/icons.svg#wallet"></use></svg></span><strong th:text="'¥'+${todayAmount}"></strong><small>今日下单且已付款</small>
+    </a>
+    <a href="/manage/orders?state=PAID" class="metric">
+      <span>待发货 <svg class="icon" aria-hidden="true"><use href="/icons.svg#truck"></use></svg></span><strong th:text="${waiting}"></strong><small>含往日未发货订单 <svg class="icon" aria-hidden="true"><use href="/icons.svg#right"></use></svg></small>
+    </a>
+    <a href="#stock" class="metric alert-metric">
+      <span>库存预警 <svg class="icon" aria-hidden="true"><use href="/icons.svg#warn"></use></svg></span><strong th:text="${low.size()}"></strong><small th:text="'当前在售 '+${listed}+' 个批次'"></small>
+    </a>
+  </div>
+  <div th:if="${me.admin}" class="platform-line">
+    <a href="/admin/users">消费者 <b th:text="${buyerCount}"></b> 人</a>
+    <a href="/admin/farmers">农户 <b th:text="${farmCount}"></b> 家</a>
+    <span>Redis 缓存　<b th:text="${cache.status}"></b>　命中 <span th:text="${cache.hits}"></span> 次　未命中 <span th:text="${cache.misses}"></span> 次</span>
+  </div>
+  <div class="dash-pair">
+    <section th:replace="~{desk :: trend}"></section>
+    <section th:if="${!me.admin}" class="panel messages-brief">
+      <div class="between"><h2>最新消息</h2><a href="/notifications" class="textlink">全部消息 <svg class="icon" aria-hidden="true"><use href="/icons.svg#next"></use></svg></a></div>
+      <div class="quiet" th:if="${recent.isEmpty()}">有订单、评价或库存变化时，会在这里通知你。</div>
+      <form th:each="note:${recent}" th:action="@{/notifications/{id}/open(id=${note.id})}" method="post">
+        <button class="recent-note" th:classappend="${!note.seen}?'unseen'">
+          <span th:text="${note.title}"></span><small th:text="${#strings.substring(note.time,5,16)}"></small>
+        </button>
+      </form>
+    </section>
+    <th:block th:if="${me.admin}"><section th:replace="~{desk :: status}"></section></th:block>
+  </div>
+  <section class="panel today-orders">
+    <div class="between"><h2>今日订单</h2><a href="/manage/orders?today=true" class="textlink">查看今日全部 <svg class="icon" aria-hidden="true"><use href="/icons.svg#right"></use></svg></a></div>
+    <div th:if="${todayRows.isEmpty()}" class="quiet">今天还没有新订单</div>
+    <div class="scroll" th:unless="${todayRows.isEmpty()}"><table>
+      <thead><tr><th>下单时间</th><th>订单号</th><th th:if="${me.admin}">所属农户</th><th>商品</th><th>金额</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody><tr th:each="o:${todayRows}">
+        <td th:text="${#strings.substring(o.createdAt,11,16)}"></td><td th:text="${o.number}"></td>
+        <td th:if="${me.admin}" th:text="${o.seller.nickname}"></td>
+        <td><div th:each="l:${o.lines}" th:text="${l.product.name}+' × '+${l.quantity}"></div></td>
+        <td th:text="'¥'+${o.total}"></td><td><span class="tag" th:text="${o.state.label}"></span></td>
+        <td><a class="textlink" th:href="'/manage/orders#sale-'+${o.id}" th:text="${o.state.name()=='PAID'?'去发货':'查看订单'}"></a></td>
+      </tr></tbody>
+    </table></div>
+  </section>
+  <div class="dash-pair equal"><section th:replace="~{desk :: alerts}"></section>
+    <section th:replace="~{desk :: ranks(false)}"></section></div>
+  <th:block th:replace="~{desk :: scripts}"></th:block>
+</main>
+<footer th:replace="~{parts :: footer}"></footer>
+</body></html>

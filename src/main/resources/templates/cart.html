@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{parts :: head('购物车')}"></head>
+<body>
+<th:block th:replace="~{parts :: top('cart')}"></th:block>
+<main class="wrap narrow">
+  <div class="title between"><h1>购物车</h1><a class="textlink" href="/">继续选购 <svg class="icon" aria-hidden="true"><use href="/icons.svg#right"></use></svg></a></div>
+  <th:block th:if="${bag.rows.isEmpty()}"><div th:replace="~{parts :: empty('购物车还是空的')}"></div></th:block>
+  <section class="panel" th:unless="${bag.rows.isEmpty()}">
+    <div class="cart-row" th:each="r:${bag.rows}" th:with="p=${r.product},own=${me!=null && me.id==p.owner.id}">
+      <a th:href="@{/products/{id}(id=${p.id})}"><img class="thumb" th:src="${p.image}" th:alt="${p.name}"></a>
+      <div class="grow"><h3 th:text="${p.name}"></h3>
+        <small th:text="${p.owner.nickname}+' · '+${p.spec}"></small>
+        <p th:if="${own}" class="danger">不能购买自己店铺的商品，请先移除。</p>
+        <p th:if="${!own && !r.available()}" class="danger" th:text="${p.available?'库存不足，剩余 '+p.stock+' 件':'商品已暂停销售，请移除'}"></p>
+      </div>
+      <span class="per" th:text="'¥'+${p.price}"></span>
+      <form class="stepper" th:action="@{/cart/{id}(id=${p.id})}" method="post">
+        <input type="hidden" name="action" value="set">
+        <button name="count" th:value="${r.count-1}" th:disabled="${own || r.count<=1}" aria-label="减少"><svg class="icon" aria-hidden="true"><use href="/icons.svg#minus"></use></svg></button>
+        <b th:text="${r.count}"></b>
+        <button name="count" th:value="${r.count+1}" th:disabled="${own || r.count>=99 || r.count>=p.stock}" aria-label="增加"><svg class="icon" aria-hidden="true"><use href="/icons.svg#plus"></use></svg></button>
+      </form>
+      <strong class="subtotal" th:text="'¥'+${r.subtotal()}"></strong>
+      <form th:action="@{/cart/{id}(id=${p.id})}" method="post">
+        <input type="hidden" name="action" value="set"><input type="hidden" name="count" value="0">
+        <button class="remove" aria-label="移除商品"><svg class="icon" aria-hidden="true"><use href="/icons.svg#trash"></use></svg></button>
+      </form>
+    </div>
+    <div class="sum"><span th:text="'共 '+${bagSize}+' 件，合计'"></span><span class="price">¥<strong th:text="${bag.total}"></strong></span>
+      <a class="btn" th:if="${bag.valid}" href="/checkout">去结算 <svg class="icon" aria-hidden="true"><use href="/icons.svg#right"></use></svg></a>
+      <button class="btn" th:unless="${bag.valid}" disabled>请调整商品</button>
+    </div>
+  </section>
+</main>
+<footer th:replace="~{parts :: footer}"></footer>
+</body></html>

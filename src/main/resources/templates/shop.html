@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{parts :: head('助农商城')}"></head>
+<body>
+<th:block th:replace="~{parts :: top('shop')}"></th:block>
+<main class="wrap home">
+  <section class="hero" aria-label="产地推荐" th:if="${showHero}">
+    <article th:each="f,s:${features}" class="slide" th:classappend="${f.style}" th:hidden="${!s.first}" data-slide>
+      <div class="kicker"><svg class="icon" aria-hidden="true"><use href="/icons.svg#pin"></use></svg> <b th:text="${f.place}"></b><span></span> 产地直发</div>
+      <h1 th:text="${f.title}"></h1><p th:text="${f.intro}"></p>
+      <div class="row">
+        <a class="btn gold" th:href="@{/products/{id}(id=${available[f.code]})}">立即选购 <svg class="icon" aria-hidden="true"><use href="/icons.svg#right"></use></svg></a>
+        <a class="btn glass" th:href="@{/trace(code=${f.code})}"><svg class="icon" aria-hidden="true"><use href="/icons.svg#scan"></use></svg> 查看溯源</a>
+      </div>
+    </article>
+    <div th:if="${features.size()>1}" class="pages">
+      <button th:each="f,s:${features}" th:aria-label="${f.title}" th:aria-pressed="${s.first}" th:classappend="${s.first}?'on'"></button>
+    </div>
+    <div th:if="${features.size()>1}" class="arrows">
+      <button class="round" aria-label="上一个推荐"><svg class="icon" aria-hidden="true"><use href="/icons.svg#prev"></use></svg></button>
+      <button class="round" aria-label="下一个推荐"><svg class="icon" aria-hidden="true"><use href="/icons.svg#next"></use></svg></button>
+    </div>
+  </section>
+  <section class="farm-info panel" th:if="${farm!=null}">
+    <a class="textlink" href="/farms">← 全部农户</a>
+    <h1 th:text="${farm.nickname}"></h1><p th:text="${farm.intro}"></p>
+  </section>
+  <section class="selection">
+    <h2><svg class="icon" aria-hidden="true"><use href="/icons.svg#sprout"></use></svg> 产地好物</h2>
+    <div class="tabs" aria-label="商品分类">
+      <a th:href="@{/(q=${q},farm=${farm?.id})}" th:classappend="${category==''}?'selected'">全部</a>
+      <a th:each="c : ${categories}" th:text="${c}" th:href="@{/(q=${q},category=${c},farm=${farm?.id})}" th:classappend="${category==c}?'selected'"></a>
+    </div>
+    <form class="search" action="/" method="get">
+      <input th:if="${farm!=null}" type="hidden" name="farm" th:value="${farm.id}">
+      <input th:if="${category!=''}" type="hidden" name="category" th:value="${category}">
+      <input type="search" name="q" th:value="${q}" maxlength="60" placeholder="搜索商品、产地或农户" aria-label="搜索商品、产地或农户">
+      <button aria-label="搜索"><svg class="icon" aria-hidden="true"><use href="/icons.svg#search"></use></svg></button>
+    </form>
+  </section>
+  <p class="muted" th:if="${q!=''}">“<span th:text="${q}"></span>” 的搜索结果　<a class="textlink" href="/">清除筛选</a></p>
+  <section th:replace="~{parts :: cards}"></section>
+  <th:block th:if="${cards.isEmpty()}"><div th:replace="~{parts :: empty('没有找到符合条件的商品')}"></div></th:block>
+</main>
+<footer th:replace="~{parts :: footer}"></footer>
+</body></html>

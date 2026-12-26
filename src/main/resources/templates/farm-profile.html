@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{parts :: head('农户资料')}"></head>
+<body>
+<th:block th:replace="~{parts :: top('manage')}"></th:block>
+<main class="wrap desk ">
+  <div th:replace="~{desk :: links('profile')}"></div>
+  <div class="title"><h1>农户资料</h1><p>这里的资料会显示在产地农户和商品详情中。</p></div>
+  <form class="form panel form-width" th:action="@{/farmer/profile}" method="post">
+    <div th:with="farm=${me}"><section th:replace="~{desk :: profile}"></section></div>
+    <button class="btn">保存资料</button>
+  </form>
+</main>
+<footer th:replace="~{parts :: footer}"></footer>
+</body></html>

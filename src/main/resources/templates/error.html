@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{parts :: head('请求未完成')}"></head>
+<body>
+<th:block th:replace="~{parts :: top('')}"></th:block>
+<main class="wrap ">
+  <section class="panel empty">
+    <h1 th:text="${status==403?'没有访问权限':(status==404?'没有找到页面':'请求未完成')}"></h1>
+    <p th:text="${status==403?'请核对登录账号或重新登录后再试。':'请检查网址与提交的信息，或返回商城继续浏览。'}"></p>
+    <a class="btn" href="/">返回商城</a>
+  </section>
+</main>
+<footer th:replace="~{parts :: footer}"></footer>
+</body></html>

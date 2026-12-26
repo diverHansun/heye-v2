@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title + ' · 禾野鲜选'}"></title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="/workspace.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+<th:block th:fragment="top(page)">
+  <header class="bar">
+    <div class="wrap toolbar">
+      <a class="brand" href="/"><img src="/mark.svg" width="42" alt="">禾野鲜选</a>
+      <nav aria-label="主导航">
+        <a href="/" th:classappend="${page=='shop'}?'current'">助农商城</a>
+        <a href="/farms" th:classappend="${page=='farms'}?'current'">产地农户</a>
+        <a href="/trace" th:classappend="${page=='trace'}?'current'">溯源查询</a>
+        <a href="/orders" th:classappend="${page=='orders'}?'current'">我的订单</a>
+        <a th:if="${me!=null && me.manager}" th:href="${me.dashboard}" th:classappend="${page=='manage'}?'current'" th:text="${me.admin?'平台管理':'农户工作台'}"></a>
+      </nav>
+      <div class="tools">
+        <a class="inbox-bell" th:if="${badge!=null}" href="/notifications" aria-label="消息中心" title="消息中心" th:attr="data-latest=${badge.latest}">
+          <svg class="icon" aria-hidden="true"><use href="/icons.svg#bell"></use></svg><b th:hidden="${badge.count==0}" th:text="${badge.count}"></b>
+        </a>
+        <a href="/cart" class="basket"><svg class="icon" aria-hidden="true"><use href="/icons.svg#cart"></use></svg><span>购物车</span><b th:if="${bagSize>0}" th:text="${bagSize}"></b></a>
+        <a th:if="${me==null}" class="btn login-btn" href="/login"><svg class="icon" aria-hidden="true"><use href="/icons.svg#user"></use></svg> 登录 / 注册</a>
+        <details class="profile" th:if="${me!=null}">
+          <summary><svg class="icon" aria-hidden="true"><use href="/icons.svg#user"></use></svg><span th:text="${me.nickname}"></span><svg class="icon" aria-hidden="true"><use href="/icons.svg#down"></use></svg></summary>
+          <div class="menu">
+            <a href="/favorites">我的收藏</a><a href="/orders">我的订单</a>
+            <a href="/reviews">我的评价</a>
+            <a th:if="${me.manager}" th:href="${me.dashboard}" th:text="${me.admin?'平台管理':'农户工作台'}"></a>
+            <a th:if="${me.farmer}" href="/notifications">消息中心</a>
+            <form th:action="@{/logout}" method="post"><button>退出登录</button></form>
+          </div>
+        </details>
+      </div>
+    </div>
+  </header>
+  <div class="nudge" th:if="${badge!=null}" hidden role="status" aria-live="polite"><a href="/notifications"></a><button aria-label="关闭提醒" type="button">×</button></div>
+  <div class="wrap" role="status">
+    <div th:if="${notice}" class="notice" th:text="${notice}"></div>
+    <div th:if="${warning}" class="notice warn" th:text="${warning}"></div>
+  </div>
+</th:block>
+<footer th:fragment="footer">
+  <div class="wrap"><span>禾野鲜选　·　农产品溯源与助农商城</span><span>课程演示系统　商品与农户信息均为示例</span></div>
+</footer>
+<section th:fragment="cards" class="cards" aria-label="商品列表">
+  <article class="card" th:each="p : ${cards}">
+    <div class="photo">
+      <a th:href="@{/products/{id}(id=${p.id})}"><img th:src="${p.image}" th:alt="${p.name}"></a>
+      <a class="cert" th:href="@{/trace(code=${p.code})}"><svg class="icon" aria-hidden="true"><use href="/icons.svg#shield"></use></svg> 可溯源</a>
+    </div>
+    <div class="card-body">
+      <a class="item-name" th:href="@{/products/{id}(id=${p.id})}" th:text="${p.name}"></a>
+      <div class="origin"><svg class="icon" aria-hidden="true"><use href="/icons.svg#pin"></use></svg> <span th:text="${p.origin}"></span></div>
+      <div class="between">
+        <div class="prices"><span class="price">¥<strong th:text="${p.price}"></strong></span><small th:text="' / ' + ${p.spec}"></small></div>
+        <a class="textlink" th:if="${me!=null && me.id==p.ownerId}" th:href="@{/manage/items/{id}(id=${p.id})}">管理批次</a>
+        <form th:if="${p.active && p.stock>0 && (me==null || me.id!=p.ownerId)}" th:action="@{/cart/{id}(id=${p.id})}" method="post">
+          <input type="hidden" name="count" value="1"><button class="round add" th:aria-label="'加入购物车 ' + ${p.name}" title="加入购物车"><svg class="icon" aria-hidden="true"><use href="/icons.svg#cart"></use></svg></button>
+        </form>
+        <small th:if="${(!p.active || p.stock<=0) && (me==null || me.id!=p.ownerId)}" th:text="${p.active?'已售罄':'已下架'}"></small>
+      </div>
+    </div>
+  </article>
+</section>
+<ol class="timeline" th:fragment="steps">
+  <li th:each="s : ${passport.steps}">
+    <b th:text="${s.stage}"></b> <time th:text="${s.date}"></time>
+    <p th:text="${s.detail}"></p><small th:text="'记录方 · ' + ${s.author}"></small>
+  </li>
+</ol>
+<div th:fragment="qr" class="qr">
+  <a th:href="@{/trace/{code}/qr(code=${passport.product.code})}" th:download="${passport.product.code+'.png'}">
+    <img alt="下载溯源二维码" th:src="@{/trace/{code}/qr(code=${passport.product.code})}">
+  </a>
+  <div><small>批次溯源码</small><h3 th:text="${passport.product.code}"></h3><small>点击二维码下载</small></div>
+</div>
+<div th:fragment="empty(text)" class="panel empty">
+  <svg class="icon" aria-hidden="true"><use href="/icons.svg#sprout"></use></svg><h3 th:text="${text}"></h3><a class="btn soft" href="/">逛逛商城 <svg class="icon" aria-hidden="true"><use href="/icons.svg#right"></use></svg></a>
+</div>
+</body></html>

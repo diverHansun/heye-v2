@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{parts :: head('订单列表')}"></head>
+<body>
+<th:block th:replace="~{parts :: top(${sales?'manage':'orders'})}"></th:block>
+<main class="wrap" th:classappend="${!sales}?'narrow'">
+  <th:block th:if="${sales}"><div th:replace="~{desk :: links('orders')}"></div></th:block>
+  <div class="title between">
+    <h1 th:text="${sales?'销售订单':'我的订单'}"></h1>
+    <a th:if="${sales}" class="textlink" th:href="${me.dashboard}">返回工作台</a>
+    <div class="row" th:unless="${sales}"><a class="textlink" href="/reviews"><svg class="icon" aria-hidden="true"><use href="/icons.svg#comment"></use></svg> 我的评价</a>
+    <a class="textlink" href="/favorites"><svg class="icon" aria-hidden="true"><use href="/icons.svg#heart"></use></svg> 我的收藏</a></div>
+  </div>
+  <div class="order-filters between" th:if="${sales}">
+    <div class="tabs"><a th:classappend="${filter==''}?'selected'" th:href="@{/manage/orders(today=${todayOnly})}">全部状态</a>
+      <a th:each="s:${states}" th:classappend="${filter==s.name()}?'selected'" th:text="${s.label}"
+         th:href="@{/manage/orders(state=${s.name()},today=${todayOnly})}"></a></div>
+    <a class="textlink" th:href="@{/manage/orders(today=${!todayOnly},state=${filter})}" th:text="${todayOnly?'当前仅看今日 · 查看全部日期':'仅看今日下单'}"></a>
+  </div>
+  <th:block th:if="${!sales && orders.isEmpty()}"><div th:replace="~{parts :: empty('暂无订单')}"></div></th:block>
+  <div th:if="${sales && orders.isEmpty()}" class="panel empty">
+    <h3>当前条件下没有订单</h3><a class="btn soft" href="/manage/orders">查看所有销售订单</a>
+  </div>
+  <article class="panel order" th:each="o : ${orders}" th:with="state=${o.state.name()},selfOrder=${o.buyer.id==o.seller.id}" th:id="'sale-'+${o.id}">
+    <div class="between"><h3><svg class="icon" aria-hidden="true"><use href="/icons.svg#farm"></use></svg> <span th:text="${o.seller.nickname}"></span></h3>
+      <span class="tag" th:text="${o.state.label}"></span></div>
+    <small th:text="${o.createdAt}+'　订单号 '+${o.number}"></small>
+    <p th:if="${state=='PENDING' && o.paymentDeadline!=null}" class="muted">付款截止时间 <time th:text="${o.paymentDeadline}"></time>，逾期自动取消</p>
+    <p th:if="${o.timedOut}" class="muted">超时未付款，订单已自动取消，库存已返还。</p>
+    <div class="mini-row" th:each="line:${o.lines}" th:with="p=${line.product}">
+      <a th:href="@{/products/{id}(id=${p.id})}"><img class="thumb" th:src="${p.image}" th:alt="${p.name}"></a>
+      <div class="grow"><b th:text="${p.name}"></b><br>
+        <a class="textlink" th:href="@{/trace(code=${p.code})}"><svg class="icon" aria-hidden="true"><use href="/icons.svg#scan"></use></svg> <span th:text="${p.code}"></span></a></div>
+      <span th:text="'¥'+${line.price}+' × '+${line.quantity}"></span>
+      <th:block th:if="${!sales && !selfOrder && state=='DONE' && me.id!=p.owner.id}">
+        <a class="btn soft compact" th:unless="${reviewed.contains(line.id)}" th:href="@{/reviews/new(line=${line.id})}">评价商品</a>
+        <a class="textlink" th:if="${reviewed.contains(line.id)}" href="/reviews">已评价</a>
+      </th:block>
+    </div>
+    <p th:if="${!sales || (state!='PENDING' && state!='CANCELLED')}" th:text="${o.recipient}+'　'+${o.phone}+'　'+${o.address}"></p>
+    <p th:if="${o.tracking!=null}" th:text="'物流单号　'+${o.tracking}"></p>
+    <div class="between order-end">
+      <b>合计　¥<span th:text="${o.total}"></span></b>
+      <div class="row" th:unless="${sales}">
+        <form th:if="${state=='PENDING'}" th:action="@{/orders/{id}/cancel(id=${o.id})}" method="post"><button class="btn plain">取消订单</button></form>
+        <form th:if="${!selfOrder && state=='PENDING'}" th:action="@{/orders/{id}/pay(id=${o.id})}" method="post"><button class="btn">模拟付款</button></form>
+        <form th:if="${!selfOrder && state=='SHIPPED'}" th:action="@{/orders/{id}/receive(id=${o.id})}" method="post"><button class="btn">确认收货</button></form>
+      </div>
+      <form class="row" th:if="${sales && !selfOrder && state=='PAID'}" th:action="@{/manage/orders/{id}/ship(id=${o.id})}" method="post">
+        <input name="tracking" pattern="[0-9A-Za-z-]{6,32}" placeholder="输入物流单号" required>
+        <button class="btn">确认发货</button>
+      </form>
+    </div>
+  </article>
+</main>
+<footer th:replace="~{parts :: footer}"></footer>
+</body></html>

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{parts :: head('管理批次')}"></head>
+<body>
+<th:block th:replace="~{parts :: top('manage')}"></th:block>
+<main class="wrap narrow">
+  <div class="title between"><h1 th:text="${p.name}"></h1><a class="textlink" href="/manage">返回经营后台</a></div>
+  <div class="grid2 align-start">
+    <section>
+      <form class="panel form" th:action="@{/manage/items/{id}(id=${p.id})}" method="post">
+        <h2>销售设置</h2>
+        <input type="hidden" name="version" th:value="${p.version}">
+        <div class="grid2">
+          <label>售价（元）<input type="number" name="price" min="0.01" max="99999" step="0.01" th:value="${p.price}" required></label>
+          <label>库存（件）<input type="number" name="stock" min="0" max="999999" th:value="${p.stock}" required></label>
+        </div>
+        <label class="check"><input type="checkbox" name="active" value="true" th:checked="${p.active}"> 在商城上架</label>
+        <button class="btn">保存设置</button>
+      </form>
+      <form class="panel form" th:action="@{/manage/items/{id}/limit(id=${p.id})}" method="post">
+        <h2>库存预警</h2>
+        <label>预警值（件）<input type="number" name="limit" min="0" max="999999" th:value="${p.lowStockLimit}" required></label>
+        <small>上架商品的库存低于或等于预警值时，系统会提醒农户。补货超过预警值后，再次触发会重新通知。</small>
+        <button class="btn soft">保存预警值</button>
+      </form>
+      <form class="form panel" th:action="@{/manage/items/{id}/events(id=${p.id})}" method="post">
+        <h2>追加溯源记录</h2>
+        <label>记录类型
+          <select name="stage">
+            <optgroup th:label="${flow.label}+'生产环节'"><option th:each="s:${flow.stages}" th:value="${s}" th:text="${s}"></option></optgroup>
+            <optgroup label="通用记录"><option th:each="s:${stages}" th:value="${s}" th:text="${s}"></option></optgroup>
+          </select>
+        </label>
+        <label>发生日期<input type="date" name="date" th:max="${today}" th:value="${today}" required></label>
+        <label>记录详情<textarea name="detail" maxlength="300" required placeholder="同一天有多个环节时，请按先后顺序添加，可在详情中注明时刻"></textarea></label>
+        <button class="btn">添加记录</button>
+      </form>
+    </section>
+    <section class="panel"><div class="between"><h2>批次档案</h2><a class="textlink" th:href="@{/trace(code=${p.code})}">查看公开页 <svg class="icon" aria-hidden="true"><use href="/icons.svg#right"></use></svg></a></div>
+      <div th:replace="~{parts :: qr}"></div><ol th:replace="~{parts :: steps}"></ol>
+    </section>
+  </div>
+</main>
+<footer th:replace="~{parts :: footer}"></footer>
+</body></html>

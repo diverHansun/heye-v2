@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{parts :: head('经营后台')}"></head>
+<body>
+<th:block th:replace="~{parts :: top('manage')}"></th:block>
+<main class="wrap ">
+  <div th:replace="~{desk :: links('products')}"></div>
+  <div class="title between">
+    <div><h1>商品与库存</h1><p th:text="${me.admin?'全平台经营概览':me.nickname}"></p></div>
+    <div class="row"><a href="/manage/orders" class="btn soft"><svg class="icon" aria-hidden="true"><use href="/icons.svg#box"></use></svg> 销售订单</a><a class="btn" href="/manage/new"><svg class="icon" aria-hidden="true"><use href="/icons.svg#plus"></use></svg> 发布商品</a></div>
+  </div>
+  <section class="stats">
+    <article class="panel"><small>在售批次</small><h2 th:text="${activeCount}"></h2></article>
+    <article class="panel"><small>待发货订单</small><h2 th:text="${paid}"></h2></article>
+    <article class="panel"><small>已完成订单</small><h2 th:text="${done}"></h2></article>
+    <article class="panel"><small>已完成交易额</small><h2 th:text="'¥'+${revenue}"></h2></article>
+  </section>
+  <p th:if="${me.admin}" class="cache">Redis 缓存　<b th:text="${cache.status}"></b>　命中 <span th:text="${cache.hits}"></span> 次　未命中 <span th:text="${cache.misses}"></span> 次</p>
+  <section class="panel"><h2>商品与批次</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>商品</th><th>农户</th><th>溯源码</th><th>售价</th><th>库存</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody><tr th:each="p:${products}">
+        <td><a class="row" th:href="@{/products/{id}(id=${p.id})}"><img class="thumb" th:src="${p.image}" alt=""><b th:text="${p.name}"></b></a></td>
+        <td th:text="${p.owner.nickname}"></td>
+        <td><a th:href="@{/trace(code=${p.code})}" th:text="${p.code}"></a></td>
+        <td th:text="'¥'+${p.price}"></td><td th:classappend="${p.low}?'danger'" th:text="${p.stock} + (${p.low}?' · 需补货':'')"></td>
+        <td><span class="tag" th:text="${!p.owner.enabled?'农户已停用':(p.active?'已上架':'已下架')}"></span></td>
+        <td><a class="textlink" th:href="@{/manage/items/{id}(id=${p.id})}">管理批次 <svg class="icon" aria-hidden="true"><use href="/icons.svg#next"></use></svg></a></td>
+      </tr></tbody>
+    </table></div>
+  </section>
+</main>
+<footer th:replace="~{parts :: footer}"></footer>
+</body></html>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <div th:fragment="links(tab)" class="desk-nav" role="navigation" aria-label="经营导航">
+    <a th:href="${me.admin?'/admin/dashboard':'/farmer/dashboard'}" th:classappend="${tab=='dashboard'}?'chosen'"><svg class="icon" aria-hidden="true"><use href="/icons.svg#grid"></use></svg> 经营概览</a>
+    <a href="/manage" th:classappend="${tab=='products'}?'chosen'"><svg class="icon" aria-hidden="true"><use href="/icons.svg#box"></use></svg> 商品与库存</a>
+    <a href="/manage/orders" th:classappend="${tab=='orders'}?'chosen'"><svg class="icon" aria-hidden="true"><use href="/icons.svg#truck"></use></svg> 销售订单</a>
+    <a th:if="${me.farmer}" href="/notifications" th:classappend="${tab=='notifications'}?'chosen'"><svg class="icon" aria-hidden="true"><use href="/icons.svg#bell"></use></svg> 消息中心</a>
+    <a th:if="${me.admin}" href="/admin/users" th:classappend="${tab=='users'}?'chosen'"><svg class="icon" aria-hidden="true"><use href="/icons.svg#user"></use></svg> 用户管理</a>
+    <a th:if="${me.admin}" href="/admin/farmers" th:classappend="${tab=='farmers'}?'chosen'"><svg class="icon" aria-hidden="true"><use href="/icons.svg#farm"></use></svg> 农户管理</a>
+    <a th:href="${me.admin?'/admin/reviews':'/farmer/reviews'}" th:classappend="${tab=='reviews'}?'chosen'"><svg class="icon" aria-hidden="true"><use href="/icons.svg#comment"></use></svg> 商品评价</a>
+    <a th:href="${me.admin?'/admin/statistics':'/farmer/statistics'}" th:classappend="${tab=='statistics'}?'chosen'"><svg class="icon" aria-hidden="true"><use href="/icons.svg#report"></use></svg> 销售分析</a>
+    <a th:if="${me.farmer}" href="/farmer/profile" th:classappend="${tab=='profile'}?'chosen'"><svg class="icon" aria-hidden="true"><use href="/icons.svg#farm"></use></svg> 农户资料</a>
+  </div>
+  <section class="panel chart-panel" th:fragment="trend">
+    <div class="between"><h2>销售趋势</h2><a class="textlink" th:href="${me.admin?'/admin/statistics':'/farmer/statistics'}" th:text="'近 '+${chartDays}+' 天'"></a></div>
+    <p class="hint">按下单日统计已付款订单，含待发货、待收货和已完成订单。</p>
+    <div class="chart" data-chart="trend" role="img" aria-label="每天已付款订单金额折线图">
+      <div th:each="d:${series}" th:attr="data-label=${d.date},data-value=${d.amount}" th:text="${d.date}+'　¥'+${d.amount}"></div>
+    </div>
+  </section>
+  <section class="panel chart-panel" th:fragment="status">
+    <div class="between"><h2>订单分布</h2><small th:text="'近 '+${chartDays}+' 天'"></small></div>
+    <p class="hint" th:text="'共 '+${periodCount}+' 笔，按当前状态统计'"></p>
+    <div class="chart" th:if="${periodCount>0}" data-chart="status" role="img" aria-label="订单状态分布环形图">
+      <div th:each="s:${states}" th:attr="data-label=${s.name},data-value=${s.value}" th:text="${s.name}+' '+${s.value}+' 笔'"></div>
+    </div>
+    <div th:unless="${periodCount>0}" class="quiet">所选时段暂无订单</div>
+  </section>
+  <section class="panel ranks" th:fragment="ranks(farms)" th:with="list=${farms?farmsTop:productsTop}">
+    <h2 th:text="${farms?'农户销售额排行':'商品销量排行'}"></h2>
+    <p class="hint" th:text="${farms?'按已付款金额排序，最多显示 5 家':'按已付款件数排序，最多显示 5 个批次'}"></p>
+    <div th:if="${list.isEmpty()}" class="quiet">暂无已付款订单</div>
+    <div class="rank" th:each="item,index:${list}">
+      <span th:text="${index.count}"></span>
+      <div class="grow"><div class="between"><b th:text="${item.name}"></b>
+        <span th:text="${farms?'¥'+#numbers.formatDecimal(item.value/100.0,1,2):item.value+' 件'}"></span></div>
+        <progress th:value="${item.value}" th:max="${list[0].value}"></progress>
+      </div>
+    </div>
+  </section>
+  <section th:fragment="alerts" class="panel" id="stock">
+    <div class="between"><h2>库存预警</h2><a href="/manage" class="textlink">去管理 <svg class="icon" aria-hidden="true"><use href="/icons.svg#next"></use></svg></a></div>
+    <p class="hint">在售批次达到预警值后显示在这里。</p>
+    <div class="quiet" th:if="${low.isEmpty()}"><svg class="icon" aria-hidden="true"><use href="/icons.svg#check"></use></svg> 当前库存充足</div>
+    <a class="stock-line" th:each="p:${low}" th:href="@{/manage/items/{id}(id=${p.id})}">
+      <img th:src="${p.image}" width="54" height="45" alt="">
+      <div class="grow"><b th:text="${p.name}"></b><br><small th:text="${p.owner.nickname}+' · 预警值 '+${p.lowStockLimit}"></small></div>
+      <b class="danger" th:text="'剩余 '+${p.stock}+' 件'"></b><svg class="icon" aria-hidden="true"><use href="/icons.svg#next"></use></svg>
+    </a>
+  </section>
+  <section th:fragment="profile" class="profile-fields">
+    <label>农户名称<input name="nickname" required maxlength="24" th:value="${farm?.nickname}" placeholder="农场或合作社名称"></label>
+    <label>农户介绍<textarea name="intro" maxlength="500" required th:text="${farm?.intro}" placeholder="产地特点、种植方式和经营故事"></textarea></label>
+  </section>
+  <section th:fragment="statusTable" class="panel">
+    <h2>订单明细统计</h2>
+    <table><tbody><tr th:each="s:${states}"><td th:text="${s.name}"></td><td th:text="${s.value}+' 笔'"></td></tr></tbody></table>
+  </section>
+  <th:block th:fragment="scripts">
+    <script src="/webjars/echarts/5.6.0/dist/echarts.min.js" defer></script>
+    <script src="/charts.js" defer></script>
+  </th:block>
+</body></html>

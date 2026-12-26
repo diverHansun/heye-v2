@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{parts :: head('产地农户')}"></head>
+<body>
+<th:block th:replace="~{parts :: top('farms')}"></th:block>
+<main class="wrap ">
+  <div class="title"><h1>产地农户</h1><p>认识每一份农产品背后的人。</p></div>
+  <div class="grid2">
+    <article class="panel farm" th:each="f:${farms}">
+      <h2><svg class="icon" aria-hidden="true"><use href="/icons.svg#farm"></use></svg> <span th:text="${f.nickname}"></span></h2><p th:text="${f.intro}"></p>
+      <div class="farm-pics"><th:block th:each="p:${allCards}">
+        <a th:if="${p.ownerId==f.id}" th:href="@{/products/{id}(id=${p.id})}"><img th:src="${p.image}" th:alt="${p.name}" th:title="${p.name}"></a>
+      </th:block></div>
+      <a class="textlink" th:href="@{/(farm=${f.id})}">查看农户商品 <svg class="icon" aria-hidden="true"><use href="/icons.svg#right"></use></svg></a>
+    </article>
+  </div>
+</main>
+<footer th:replace="~{parts :: footer}"></footer>
+</body></html>

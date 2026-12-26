@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{parts :: head('销售分析')}"></head>
+<body>
+<th:block th:replace="~{parts :: top('manage')}"></th:block>
+<main class="wrap desk ">
+  <div th:replace="~{desk :: links('statistics')}"></div>
+  <div class="title between">
+    <div><h1>销售分析</h1><p th:text="${me.admin?'全部农户':me.nickname}"></p></div>
+    <div class="tabs"><a href="?days=7" th:classappend="${chartDays==7}?'selected'">近 7 天</a>
+      <a href="?days=30" th:classappend="${chartDays==30}?'selected'">近 30 天</a></div>
+  </div>
+  <div class="period"><span>所选时段实付</span><strong th:text="'¥'+${periodAmount}"></strong><span th:text="'共下单 '+${periodCount}+' 笔'"></span></div>
+  <div class="dash-pair"><section th:replace="~{desk :: trend}"></section><section th:replace="~{desk :: status}"></section></div>
+  <div class="dash-pair equal"><section th:replace="~{desk :: ranks(false)}"></section>
+    <th:block th:if="${me.admin}"><section th:replace="~{desk :: ranks(true)}"></section></th:block>
+    <th:block th:unless="${me.admin}"><section th:replace="~{desk :: statusTable}"></section></th:block>
+  </div>
+  <details class="panel daily"><summary>逐日订单与实付金额 <svg class="icon" aria-hidden="true"><use href="/icons.svg#down"></use></svg></summary>
+    <table><thead><tr><th>日期</th><th>订单量</th><th>实付金额</th></tr></thead>
+      <tbody><tr th:each="d:${series}"><td th:text="${d.date}"></td><td th:text="${d.count}"></td><td th:text="'¥'+${d.amount}"></td></tr></tbody></table>
+  </details>
+  <th:block th:replace="~{desk :: scripts}"></th:block>
+</main>
+<footer th:replace="~{parts :: footer}"></footer>
+</body></html>

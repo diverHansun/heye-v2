@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{parts :: head('账号中心')}"></head>
+<body>
+<th:block th:replace="~{parts :: top('')}"></th:block>
+<main class="wrap ">
+  <section class="auth panel" th:classappend="${!#lists.isEmpty(demos)}?'demo-auth'">
+    <div class="auth-art"><h2>从田间，到餐桌</h2><p>每一份新鲜，都有来处。</p></div>
+    <div class="auth-main">
+      <h1 th:text="${register?'注册新账号':'欢迎回来'}"></h1>
+      <section class="demo-options" th:if="${!#lists.isEmpty(demos)}" aria-label="课堂演示账号">
+        <div class="between"><b>演示账号</b><small aria-live="polite" data-demo-hint>选择角色，自动填写</small></div>
+        <div class="demo-roles">
+          <button type="button" class="demo-account" th:each="d:${demos}" aria-pressed="false"
+                  th:attr="data-username=${d.username},data-password=${d.password},data-title=${d.farm.isEmpty()?d.label:d.farm}">
+            <strong><svg class="icon" aria-hidden="true"><use th:attr="href=${'/icons.svg#'+d.icon}"></use></svg><span th:text="${d.label}"></span></strong>
+            <span class="demo-name" th:text="${d.username}"></span>
+            <span class="demo-password" th:text="${d.password}"></span>
+          </button>
+        </div>
+        <details class="demo-farms" th:if="${!otherFarms.isEmpty()}">
+          <summary>更多商户<svg class="icon" aria-hidden="true"><use href="/icons.svg#down"></use></svg></summary>
+          <button type="button" class="demo-account" th:each="d:${otherFarms}" aria-pressed="false"
+                  th:attr="data-username=${d.username},data-password=${d.password},data-title=${d.farm}">
+            <strong th:text="${d.farm}"></strong>
+            <span class="demo-name" th:text="${d.username}"></span>
+            <span class="demo-password" th:text="${d.password}"></span>
+          </button>
+        </details>
+      </section>
+      <p th:if="${param.failed!=null}" class="danger">账号或密码不正确，或账号已停用。</p>
+      <form id="account-form" class="form" th:action="${register} ? @{/register} : @{/login}" method="post">
+        <label th:if="${register}">昵称<input name="nickname" autocomplete="nickname" maxlength="20" required placeholder="怎么称呼你"></label>
+        <label>账号<input name="username" autocomplete="username" maxlength="20" required placeholder="4 至 20 位字母、数字或下划线"></label>
+        <label>密码<input name="password" type="password" th:autocomplete="${register?'new-password':'current-password'}" minlength="8" required placeholder="至少 8 个字符"></label>
+        <button class="btn" th:text="${register?'注册':'登录'}"></button>
+      </form>
+      <p th:if="${register}">已有账号？ <a class="textlink" href="/login">立即登录</a></p>
+      <p th:unless="${register}">还没有账号？ <a class="textlink" href="/register">免费注册</a></p>
+    </div>
+  </section>
+</main>
+<footer th:replace="~{parts :: footer}"></footer>
+</body></html>
