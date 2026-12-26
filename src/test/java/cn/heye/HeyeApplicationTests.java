@@ -1,5 +1,14 @@
 package cn.heye;
 
+import cn.heye.model.Account;
+import cn.heye.model.Purchase;
+import cn.heye.model.TraceFlow;
+import cn.heye.repository.AccountRepository;
+import cn.heye.exception.BusinessException;
+import cn.heye.service.ProductService;
+import cn.heye.dto.request.ShippingRequest;
+import cn.heye.service.OrderService;
+import cn.heye.session.ShoppingCart;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -27,16 +36,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class HeyeApplicationTests {
     @Autowired MockMvc mvc;
-    @Autowired Catalog catalog;
-    @Autowired Accounts accounts;
-    @Autowired TradeService trade;
+    @Autowired ProductService catalog;
+    @Autowired AccountRepository accounts;
+    @Autowired OrderService trade;
     @Autowired DataSource db;
 
     private Account account(String name) { return accounts.findByUsername(name).orElseThrow(); }
-    private static final TradeService.Shipping ADDRESS = new TradeService.Shipping("小禾","13800000000","演示市演示路一号");
+    private static final ShippingRequest ADDRESS = new ShippingRequest("小禾","13800000000","演示市演示路一号");
 
     private ResultActions as(String name, MockHttpServletRequestBuilder request) throws Exception {
-        return mvc.perform(request.with(user(name).roles(account(name).role)).with(csrf()));
+        return mvc.perform(request.with(user(name).roles(account(name).getRole())).with(csrf()));
     }
 
     @Test void sqliteAndPublicPages() throws Exception {
@@ -58,8 +67,8 @@ class HeyeApplicationTests {
     @Test void signupLoginAndSecurity() throws Exception {
         mvc.perform(post("/register").with(csrf()).param("username","testbuyer").param("nickname","新用户")
             .param("password","test-pass").param("role","ADMIN")).andExpect(redirectedUrl("/login"));
-        assertThat(account("testbuyer").role).isEqualTo("BUYER");
-        assertThat(account("testbuyer").passwordHash).doesNotContain("test-pass");
+        assertThat(account("testbuyer").getRole()).isEqualTo("BUYER");
+        assertThat(account("testbuyer").getPasswordHash()).doesNotContain("test-pass");
         mvc.perform(post("/login").with(csrf()).param("username","testbuyer").param("password","test-pass"))
             .andExpect(redirectedUrl("/welcome"));
         mvc.perform(post("/cart/1").param("count","1")).andExpect(status().isForbidden());
@@ -97,14 +106,14 @@ class HeyeApplicationTests {
         var path=result.getResponse().getRedirectedUrl();
         assertThat(path).startsWith("/manage/items/");
         var p=catalog.get(Long.parseLong(path.substring(path.lastIndexOf('/')+1)));
-        assertThat(p.owner.username).isEqualTo("farmer");
+        assertThat(p.getOwner().getUsername()).isEqualTo("farmer");
         as("farmer",get(path)).andExpect(status().isOk());
         as("farmer",post(path+"/events").param("date",LocalDate.now().toString()).param("stage","品质检查")
             .param("detail","抽检并留样")).andExpect(redirectedUrl(path));
         as("farmer",post(path).param("price","21.50").param("stock","5")).andExpect(redirectedUrl(path));
         assertThat(catalog.search("果园春橙","",null)).isEmpty();
-        assertThat(catalog.trace(p.code).steps()).hasSize(2);
-        assertThat(catalog.trace(p.code).product().price()).isEqualByComparingTo("21.50");
+        assertThat(catalog.trace(p.getCode()).steps()).hasSize(2);
+        assertThat(catalog.trace(p.getCode()).product().price()).isEqualByComparingTo("21.50");
     }
 
     @Test void eachSampleBatchHasItsOwnFlowAndDates() throws Exception {
@@ -114,10 +123,10 @@ class HeyeApplicationTests {
         int total=0;
         for (long id=1;id<=9;id++) {
             var p=catalog.get(id);
-            assertThat(p.code).isEqualTo("HY20260"+id);
-            var batch=catalog.trace(p.code);
+            assertThat(p.getCode()).isEqualTo("HY20260"+id);
+            var batch=catalog.trace(p.getCode());
             assertThat(batch.product().id()).isEqualTo(id);
-            var stages=batch.steps().stream().map(Catalog.Step::stage).toList();
+            var stages=batch.steps().stream().map(ProductService.Step::stage).toList();
             var dates=batch.steps().stream().map(s -> LocalDate.parse(s.date())).toList();
             assertThat(stages).containsExactlyElementsOf(TraceFlow.of(p).stages());
             assertThat(dates).isSorted();
@@ -132,7 +141,7 @@ class HeyeApplicationTests {
         assertThat(flows).hasSize(9);
         assertThat(total).isEqualTo(70);
         assertThat(catalog.trace("HY202608").steps()).filteredOn(s -> s.date().equals("2026-03-24"))
-            .extracting(Catalog.Step::stage).containsExactly("采青","摊晾","杀青","揉捻","烘干");
+            .extracting(ProductService.Step::stage).containsExactly("采青","摊晾","杀青","揉捻","烘干");
         mvc.perform(get("/trace")).andExpect(status().isOk()).andExpect(content().string(containsString("百花蜜")));
         as("farmer",get("/manage/items/6")).andExpect(status().isOk())
             .andExpect(content().string(containsString("离心取蜜")))
@@ -150,17 +159,17 @@ class HeyeApplicationTests {
             String path=result.getResponse().getRedirectedUrl();
             assertThat(path).startsWith("/manage/items/");
             var p=catalog.get(Long.parseLong(path.substring(path.lastIndexOf('/')+1)));
-            assertThat(codes.add(p.code)).isTrue();
-            var steps=catalog.trace(p.code).steps();
+            assertThat(codes.add(p.getCode())).isTrue();
+            var steps=catalog.trace(p.getCode()).steps();
             assertThat(steps).hasSize(1);
             assertThat(steps.get(0).stage()).isEqualTo("采青");
             assertThat(steps.get(0).date()).isEqualTo(day);
-            assertThatThrownBy(() -> catalog.addStep(account("garden"),p.id,LocalDate.parse(day),"离心取蜜","不适用"))
-                .isInstanceOf(Problem.class);
+            assertThatThrownBy(() -> catalog.addStep(account("garden"),p.getId(),LocalDate.parse(day),"离心取蜜","不适用"))
+                .isInstanceOf(BusinessException.class);
             as("garden",post(path+"/events").param("date",day).param("stage","摊晾")
                 .param("detail","薄摊鲜叶")).andExpect(redirectedUrl(path));
-            assertThat(catalog.get(p.id).code).isEqualTo(p.code);
-            assertThat(catalog.trace(p.code).steps()).extracting(Catalog.Step::stage).containsExactly("采青","摊晾");
+            assertThat(catalog.get(p.getId()).getCode()).isEqualTo(p.getCode());
+            assertThat(catalog.trace(p.getCode()).steps()).extracting(ProductService.Step::stage).containsExactly("采青","摊晾");
         }
         for (var code:codes) assertThat(catalog.trace(code).steps()).hasSize(2);
     }
@@ -171,8 +180,12 @@ class HeyeApplicationTests {
             as("buyer",post("/cart/"+id).session(session).param("count","1")).andExpect(redirectedUrl("/cart"));
         as("buyer",get("/cart").session(session)).andExpect(status().isOk());
         var checkout=as("buyer",get("/checkout").session(session)).andExpect(status().isOk()).andReturn();
-        var bag=(Basket.Summary)checkout.getModelAndView().getModel().get("bag");
+        var bag=(ShoppingCart.Summary)checkout.getModelAndView().getModel().get("bag");
         assertThat(bag.farms()).isEqualTo(2);
+        // 地址校验失败时仍能使用原结算令牌，成功后才拒绝重复提交。
+        as("buyer",post("/checkout").session(session).param("token",bag.token())
+            .param("recipient",ADDRESS.recipient()).param("phone","invalid").param("address",ADDRESS.address()))
+            .andExpect(redirectedUrl("/checkout")).andExpect(flash().attributeExists("warning"));
         for (int attempt=0; attempt<2; attempt++) {
             as("buyer",post("/checkout").session(session).param("token",bag.token())
                 .param("recipient",ADDRESS.recipient()).param("phone",ADDRESS.phone()).param("address",ADDRESS.address()))
@@ -181,21 +194,21 @@ class HeyeApplicationTests {
         as("buyer",get("/orders")).andExpect(status().isOk()).andExpect(content().string(containsString("模拟付款")));
         var orders=trade.own(account("buyer"));
         assertThat(orders).hasSize(2);
-        Purchase o=orders.stream().filter(it->it.seller.username.equals("farmer")).findFirst().orElseThrow();
-        assertThat(o.lines).hasSize(2);
+        Purchase o=orders.stream().filter(it->it.getSeller().getUsername().equals("farmer")).findFirst().orElseThrow();
+        assertThat(o.getLines()).hasSize(2);
         assertThat(o.getTotal()).isEqualByComparingTo("99.70");
-        as("field",post("/orders/"+o.id+"/pay")).andExpect(status().isForbidden());
-        as("buyer",post("/orders/"+o.id+"/pay")).andExpect(redirectedUrl("/orders"));
+        as("field",post("/orders/"+o.getId()+"/pay")).andExpect(status().isForbidden());
+        as("buyer",post("/orders/"+o.getId()+"/pay")).andExpect(redirectedUrl("/orders"));
         as("farmer",get("/manage/orders")).andExpect(status().isOk()).andExpect(content().string(containsString("确认发货")));
-        String ship="/manage/orders/"+o.id+"/ship";
+        String ship="/manage/orders/"+o.getId()+"/ship";
         as("field",post(ship).param("tracking","HY100100")).andExpect(status().isForbidden());
         as("farmer",post(ship).param("tracking","HY100100")).andExpect(redirectedUrl("/manage/orders"));
-        as("buyer",post("/orders/"+o.id+"/receive")).andExpect(redirectedUrl("/orders"));
-        assertThat(trade.sales(account("farmer")).get(0).state).isEqualTo(Purchase.State.DONE);
-        Purchase other=orders.stream().filter(it->!it.id.equals(o.id)).findFirst().orElseThrow();
-        trade.customerAction(account("buyer"),other.id,"cancel");
-        assertThatThrownBy(()->trade.customerAction(account("buyer"),other.id,"cancel")).isInstanceOf(Problem.class);
-        assertThat(catalog.get(1).stock).isEqualTo(86);
+        as("buyer",post("/orders/"+o.getId()+"/receive")).andExpect(redirectedUrl("/orders"));
+        assertThat(trade.sales(account("farmer")).get(0).getState()).isEqualTo(Purchase.State.DONE);
+        Purchase other=orders.stream().filter(it->!it.getId().equals(o.getId())).findFirst().orElseThrow();
+        trade.customerAction(account("buyer"),other.getId(),"cancel");
+        assertThatThrownBy(()->trade.customerAction(account("buyer"),other.getId(),"cancel")).isInstanceOf(BusinessException.class);
+        assertThat(catalog.get(1).getStock()).isEqualTo(86);
     }
 
     @Test void cartAndFavorites() throws Exception {
@@ -210,27 +223,27 @@ class HeyeApplicationTests {
         Account farmer = account("farmer");
         var p = catalog.get(2);
         try {
-            catalog.changeOffer(farmer, p.id, p.getPrice(), p.stock, false, p.version);
+            catalog.changeOffer(farmer, p.getId(), p.getPrice(), p.getStock(), false, p.getVersion());
             mvc.perform(get("/")).andExpect(content().string(
                 org.hamcrest.Matchers.not(containsString("赣南脐橙，鲜从枝头来"))));
             mvc.perform(get("/trace?code=HY202602")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("赣南纽荷尔脐橙")));
         } finally {
-            catalog.changeOffer(farmer, p.id, p.getPrice(), p.stock, true, catalog.get(p.id).version);
+            catalog.changeOffer(farmer, p.getId(), p.getPrice(), p.getStock(), true, catalog.get(p.getId()).getVersion());
         }
     }
 
     @Test void failedReservationRollsBackEntireOrder() {
         var before=catalog.get(4);
-        var rows=List.of(new Basket.Row(before,2),new Basket.Row(catalog.get(5),99));
-        assertThatThrownBy(()->trade.place(account("admin"),rows,ADDRESS)).isInstanceOf(Problem.class);
-        assertThat(catalog.get(4).stock).isEqualTo(before.stock);
+        var rows=List.of(new ShoppingCart.Row(before,2),new ShoppingCart.Row(catalog.get(5),99));
+        assertThatThrownBy(()->trade.place(account("admin"),rows,ADDRESS)).isInstanceOf(BusinessException.class);
+        assertThat(catalog.get(4).getStock()).isEqualTo(before.getStock());
         assertThat(trade.own(account("admin"))).isEmpty();
     }
 
     @Test void onlyOneBuyerCanGetLastItem() throws Exception {
-        catalog.changeOffer(account("admin"),9,new BigDecimal("20.00"),1,true,catalog.get(9).version);
-        var rows=List.of(new Basket.Row(catalog.get(9),1));
+        catalog.changeOffer(account("admin"),9,new BigDecimal("20.00"),1,true,catalog.get(9).getVersion());
+        var rows=List.of(new ShoppingCart.Row(catalog.get(9),1));
         // 小米属于 grain，使用另一家农户参与抢购，避免触发自购限制。
         Account buyer=account("field");
         var start=new CountDownLatch(1);
@@ -239,14 +252,14 @@ class HeyeApplicationTests {
             Callable<Boolean> buy=()->{
                 start.await();
                 try { trade.place(buyer,rows,ADDRESS); return true; }
-                catch (Problem soldOut) { return false; }
+                catch (BusinessException soldOut) { return false; }
             };
             var first=service.submit(buy);
             var second=service.submit(buy);
             start.countDown();
             assertThat(Stream.of(first.get(15,TimeUnit.SECONDS),second.get(15,TimeUnit.SECONDS)))
                 .containsExactlyInAnyOrder(true,false);
-            assertThat(catalog.get(9).stock).isZero();
+            assertThat(catalog.get(9).getStock()).isZero();
         } finally { service.shutdownNow(); }
     }
 }

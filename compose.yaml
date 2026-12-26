@@ -1,4 +1,28 @@
 services:
+  # 显式启动 app 才运行商城，保留本机 Java 只用 Docker 启动 Redis 的用法。
+  app:
+    profiles: ["app"]
+    build: .
+    depends_on:
+      redis:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${SERVER_PORT:-18080}:18080"
+    environment:
+      SERVER_ADDRESS: "0.0.0.0"
+      HEYE_DB: /data/heye.db
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      TZ: "${TZ:-Asia/Shanghai}"
+    volumes:
+      - heye-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:18080/mark.svg"]
+      interval: 10s
+      timeout: 3s
+      start_period: 30s
+      retries: 5
+
   redis:
     image: redis:7-alpine
     command: ["redis-server", "--save", "", "--appendonly", "no"]
@@ -27,4 +51,5 @@ services:
       - redisinsight-data:/data
 
 volumes:
+  heye-data:
   redisinsight-data:
