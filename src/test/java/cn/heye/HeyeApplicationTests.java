@@ -182,6 +182,10 @@ class HeyeApplicationTests {
         var checkout=as("buyer",get("/checkout").session(session)).andExpect(status().isOk()).andReturn();
         var bag=(ShoppingCart.Summary)checkout.getModelAndView().getModel().get("bag");
         assertThat(bag.farms()).isEqualTo(2);
+        // 地址校验失败时仍能使用原结算令牌，成功后才拒绝重复提交。
+        as("buyer",post("/checkout").session(session).param("token",bag.token())
+            .param("recipient",ADDRESS.recipient()).param("phone","invalid").param("address",ADDRESS.address()))
+            .andExpect(redirectedUrl("/checkout")).andExpect(flash().attributeExists("warning"));
         for (int attempt=0; attempt<2; attempt++) {
             as("buyer",post("/checkout").session(session).param("token",bag.token())
                 .param("recipient",ADDRESS.recipient()).param("phone",ADDRESS.phone()).param("address",ADDRESS.address()))
