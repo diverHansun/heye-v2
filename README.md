@@ -2,56 +2,36 @@
 
 面向消费者、农户和管理员的课程项目。消费者按批次查询农产品来源，跨店结算时系统按农户拆单。农户在工作台处理订单、查看库存预警，管理员负责账号、评价和销售统计。
 
-## 从 GitHub 获取源码并启动
+## 快速启动
 
-GitHub 仓库和 **Code → Download ZIP** 提供源码。请先安装 JDK 17 或 21。使用 IntelliJ IDEA 打开 `pom.xml`，加载 Maven 项目并运行 `cn.heye.HeyeApplication`。已有 Git 和 Maven 也可以在终端执行以下命令。
+[下载源码](https://github.com/tranishedhyx/heye-v2) 并解压，或执行 `git clone https://github.com/tranishedhyx/heye-v2.git`。在项目根目录选择一种方式启动。Spring Boot 同时提供网页和后端服务，启动后打开 [商城首页](http://127.0.0.1:18080/) 或 [登录页](http://127.0.0.1:18080/login)。
+
+### 本机运行（JDK 17 或 21）
+
+| 系统 | 启动方法 |
+| --- | --- |
+| macOS | 双击 [run.command](run.command)。源码首次运行会联网构建。若解压后无法双击，可在终端执行 `sh run.command`。 |
+| Windows | 双击 [run.bat](run.bat)。完整包已有 JAR，源码包首次运行前在 PowerShell 执行 `.\mvnw.cmd -DskipTests package`。 |
+
+两套脚本直接运行 Java，优先选择 `target/heye-1.0.0.jar`，其次选择 `heye.jar`。看到 `Started HeyeApplication` 后即可访问，按 Ctrl+C 停止。SQLite 默认保存在项目目录的 `heye.db`，Redis 可选。
+
+修改源码后，macOS 执行 `./mvnw clean package`，Windows 执行 `.\mvnw.cmd clean package`，再双击脚本。也可以用 IntelliJ IDEA 打开 `pom.xml`，运行 `cn.heye.HeyeApplication`，工作目录选项目根目录。
+
+### Docker 运行（macOS 和 Windows）
+
+打开 Docker Desktop，在源码目录执行以下命令。首次运行会下载镜像并在容器中构建，无需在本机安装 Java 或 Maven。
 
 ```sh
-git clone https://github.com/tranishedhyx/heye-v2.git
-cd heye-v2
-mvn spring-boot:run
+docker compose up -d --build --wait app
 ```
 
-首次启动会在工作目录生成 SQLite 演示库。源码仓库不含个人数据库或预编译 JAR。需要 Redis 和可视化时，在项目目录打开另一个终端，按下文第二步启动 Docker 服务。仅体验商城时可以先使用 SQLite。
+- 同时启动商城和 Redis。停止时执行 `docker compose --profile app stop`。本机 Java 和 Docker 默认都使用 18080 端口，切换前先停止另一种方式。
+- Docker 使用独立的 `heye-data` 卷保存 SQLite，和本机 `heye.db` 的数据分开。重建容器会保留数据，请勿用 `down -v` 停止服务。
+- 容器模式下登录页不显示自动填充按钮，请手动输入[演示账号](#角色入口)。
 
-## 本机访问地址
+### 可选的 Redis 工具
 
-**商城首页 [http://localhost:18080/](http://localhost:18080/)　｜　Redis 缓存可视化 [http://localhost:5540/](http://localhost:5540/)**
-
-**Windows 完整包快速启动**　先装好 JDK 17 或 21 并打开 Docker Desktop。在解压后的 `heye-v2` 文件夹里执行 `docker compose --profile tools up -d`，再双击 `run.bat`，等商城启动后打开上面两个网址。`localhost` 指的是当前电脑。
-
-| 要做什么 | 本机地址或端口 | 怎么用 |
-| --- | --- | --- |
-| 逛商城、查溯源 | [http://localhost:18080/](http://localhost:18080/) | 浏览器打开，首页无需登录 |
-| 切换消费者、农户或管理员 | [http://localhost:18080/login](http://localhost:18080/login) | 点击演示账号自动填入，再点登录 |
-| 查看 Redis 缓存 | [http://localhost:5540/](http://localhost:5540/) | 浏览器打开 Redis Insight，进入 Browser |
-| Spring Boot 连接 Redis | `127.0.0.1:6380` | 本机程序连接用，浏览器无需打开 |
-| Redis Insight 容器连接 Redis | `redis:6379` | 本项目 Compose 网络内的地址，选 DB 0 |
-
-## 第一次运行
-
-完整包自带 `heye.jar` 和演示数据库，安装 JDK 17 或 21 即可启动商城。SQLite 使用项目目录中的 `heye.db`，无需另装数据库服务。想同时看缓存，请先安装并打开 Docker Desktop。
-
-### 第一步　进入项目目录
-
-克隆仓库后进入 `heye-v2` 目录。下载 ZIP 的用户请先解压，进入能看到 `pom.xml`、`compose.yaml` 和 `run.bat` 的文件夹。Windows 下可以在文件夹地址栏输入 `powershell` 并回车。后面的命令都在这个目录执行。
-
-### 第二步　启动 Redis 和可视化网页
-
-如果这台电脑已有可用的 Redis（本机 6380）和 Redis Insight（网页 5540），直接沿用，跳到第三步。新电脑执行以下命令，首次运行需联网拉取镜像。
-
-```powershell
-docker compose --profile tools up -d
-```
-
-这条命令同时启动 Redis 和 Redis Insight，商城要在下一步单独启动。只需要 Redis 时，执行 `docker compose up -d redis` 即可。只想先看商城也可以跳过这一步，缓存不可用时系统会直接查询 SQLite。
-
-### 第三步　启动商城
-
-- **完整包**　Windows 双击 `run.bat`，或在 PowerShell 输入 `.\run.bat`。其他系统在项目目录运行 `java -jar heye.jar`。保留启动窗口。
-- **源码包**　用 IntelliJ IDEA 打开 `pom.xml`，选择 JDK 17 或 21，加载 Maven 依赖，运行 `cn.heye.HeyeApplication`，工作目录选项目根目录。也可安装 Maven 后依次执行 `mvn clean package` 和 `java -jar target/heye-1.0.0.jar`。仅源码包没有预编译 JAR，首次启动会创建演示库。
-
-看到 `Started HeyeApplication` 后，打开 [http://localhost:18080/](http://localhost:18080/)。已经启动的商城不用重复运行。若浏览器无法访问 localhost，可改用 [http://127.0.0.1:18080/](http://127.0.0.1:18080/)，同一轮登录请一直使用同一个主机名。
+本机 Java 模式需要缓存时执行 `docker compose up -d redis`。两种模式都可执行 `docker compose --profile tools up -d` 启动 Redis 和 [Redis Insight](http://127.0.0.1:5540/)。单独停止可视化工具可执行 `docker compose --profile tools stop redisinsight`。
 
 ## 在 Redis Insight 里看到商城缓存
 
@@ -78,10 +58,10 @@ docker compose --profile tools up -d
 | --- | --- |
 | 商城能打开，5540 打不开 | 在项目目录执行 `docker compose --profile tools ps`。如果没有运行中的 `redisinsight`，执行 `docker compose --profile tools up -d`，等待启动后访问 [http://127.0.0.1:5540/](http://127.0.0.1:5540/)。 |
 | Redis Insight 有连接却看不到键 | 先打开商城首页和一条溯源记录，确认选择 DB 0，再用 `heye:*` 刷新。缓存写入 5 分钟后过期，重新访问即可生成。用户、订单、评价保存在 SQLite。 |
-| 工作台显示“已回退至 SQLite” | 使用本项目 Compose 时执行 `docker compose exec redis redis-cli ping`，正常应返回 `PONG`。确认应用连接的是本机 6380，等待约 15 秒后重新访问商城，再刷新工作台。 |
+| 工作台显示“已回退至 SQLite” | 使用本项目 Compose 时执行 `docker compose exec redis redis-cli ping`，正常应返回 `PONG`。本机 Java 连接 `127.0.0.1:6380`，Docker 商城连接 `redis:6379`，等待约 15 秒后重新访问商城，再刷新工作台。 |
 | 提示端口已占用 | 先确认原服务是否已在运行。商城需要改端口时，在同一 PowerShell 窗口执行 `$env:SERVER_PORT="18081"`，再运行 `.\run.bat`，浏览器地址相应改为 `http://localhost:18081/`。 |
 
-停止商城时在启动窗口按 Ctrl+C。本次用 Compose 启动的 Redis 和可视化服务可以用 `docker compose --profile tools stop` 停止。Windows 启动脚本优先选择 `target/heye-1.0.0.jar`。已有其他 Redis 环境时，可在启动商城前设置 `REDIS_HOST`、`REDIS_PORT` 和 `REDIS_PASSWORD`。
+本机 Java 模式使用其他 Redis 环境时，可在启动商城前设置 `REDIS_HOST`、`REDIS_PORT` 和 `REDIS_PASSWORD`。
 
 参考 [Redis Insight 的 Docker 安装说明](https://redis.io/docs/latest/operate/redisinsight/install/install-on-docker/)和[预设数据库连接配置](https://redis.io/docs/latest/operate/redisinsight/configuration/)。
 
@@ -113,11 +93,11 @@ docker compose --profile tools up -d
 
 ## 数据与升级
 
-- 主库是当前工作目录下的 `heye.db`。个人使用的新版目录与旧项目使用不同的数据库文件，分别写入，互不自动同步。分享时只发送重新制作的完整包或源码包，两者均不含个人订单。个人备份含原始数据库，请勿发送给组员。
+- 本机 Java 模式的主库是当前工作目录下的 `heye.db`。个人使用的新版目录与旧项目使用不同的数据库文件，分别写入，互不自动同步。分享时只发送重新制作的完整包或源码包，两者均不含个人订单。个人备份含原始数据库，请勿发送给组员。
 - 旧版本升级时保留原库，先把数据一致的备份副本放在独立目录中，用 `HEYE_DB` 指向副本，再启动新版。不要让两个应用实例同时写入同一个文件。新机没有数据库时会自动建表和初始化演示账号，无需安装独立数据库服务。
-- [建表脚本](src/main/resources/schema.sql) 新增 reviews 和 notifications。账号启用状态、库存预警值由 [DatabaseUpgrade](src/main/java/cn/heye/DatabaseUpgrade.java) 在旧表缺少字段时补齐。通过唯一事件键为尚待付款、待发货的历史订单补消息，重启不重置已读状态。原商品与生产批次仍一一对应。
+- [建表脚本](src/main/resources/db/schema.sql) 新增 reviews 和 notifications。账号启用状态、库存预警值由 [DatabaseUpgrade](src/main/java/cn/heye/database/DatabaseUpgrade.java) 在旧表缺少字段时补齐。通过唯一事件键为尚待付款、待发货的历史订单补消息，重启不重置已读状态。原商品与生产批次仍一一对应。
 - Redis 只缓存公开目录与批次档案，TTL 为 5 分钟。商品、库存或农户信息变动提交后换用新缓存版本。两个进程的键空间各自独立。连接失败时直接查 SQLite，15 秒后下一次查询再尝试。可在管理员后台查看累计命中数，反复打开 [脐橙溯源](http://127.0.0.1:18080/trace?code=HY202602) 后刷新后台验证。
-- 包含 16 项自动化测试。运行 `mvn test` 使用独立的内存 SQLite。更多信息见 [课程实验报告](docs/禾野鲜选-农产品溯源与助农商城系统实验报告.pdf)、[五人分工与验收](docs/team.md)、[只读验收 SQL](docs/queries.sql)、[演示数据](src/main/resources/data.sql)。
+- 运行 `./mvnw test`（Windows 用 `.\mvnw.cmd test`）使用独立的内存 SQLite。更多信息见 [课程实验报告](docs/禾野鲜选-农产品溯源与助农商城系统实验报告.pdf)、[只读验收 SQL](docs/queries.sql)、[演示数据](src/main/resources/db/data.sql)。
 
 ## 一批一码与生产档案
 
