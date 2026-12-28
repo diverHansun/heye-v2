@@ -21,6 +21,9 @@ class AccountController {
     @Value("${heye.demo-accounts:false}")
     private boolean showDemos;
 
+    @Value("${heye.docker-demo:false}")
+    private boolean dockerDemo;
+
     @Value("${server.address:}")
     private String address;
 
@@ -34,10 +37,18 @@ class AccountController {
         if (model.containsAttribute("me")) return "redirect:/";
         boolean register = request.getRequestURI().endsWith("/register");
         model.addAttribute("register", register);
-        if (!register && showDemos && loopback(address) && loopback(request.getRemoteAddr())) {
+        if (!register && showDemos && demoAccess(address, request.getRemoteAddr(),
+                request.getServerName(), dockerDemo)) {
             addDemoAccounts(model);
         }
         return "login";
+    }
+
+    static boolean demoAccess(String bind, String peer, String host, boolean dockerDemo) {
+        if (loopback(bind)) return loopback(peer);
+        // 容器内看不到宿主机端口映射。安全边界是 Compose 的回环绑定，不能仅信任 Host。
+        return dockerDemo && "0.0.0.0".equals(bind)
+                && ("localhost".equalsIgnoreCase(host) || loopback(host));
     }
 
     private static boolean loopback(String host) {

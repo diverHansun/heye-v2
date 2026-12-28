@@ -10,6 +10,9 @@ services:
       - "127.0.0.1:${SERVER_PORT:-18080}:18080"
     environment:
       SERVER_ADDRESS: "0.0.0.0"
+      # 仅限上面的回环端口映射。对外发布或接入反向代理前必须关闭。
+      HEYE_DOCKER_DEMO: "${HEYE_DOCKER_DEMO:-true}"
+      HEYE_DEMO_ACCOUNTS: "${HEYE_DEMO_ACCOUNTS:-true}"
       HEYE_DB: /data/heye.db
       REDIS_HOST: redis
       REDIS_PORT: "6379"
