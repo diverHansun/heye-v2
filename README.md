@@ -10,10 +10,12 @@
 
 | 系统 | 启动方法 |
 | --- | --- |
-| macOS | 双击 [run.command](run.command)。源码首次运行会联网构建。若解压后无法双击，可在终端执行 `sh run.command`。 |
-| Windows | 双击 [run.bat](run.bat)。完整包已有 JAR，源码包首次运行前在 PowerShell 执行 `.\mvnw.cmd -DskipTests package`。 |
+| macOS | 先用 `brew install redis` 安装 Redis，再双击 [run.command](run.command)。若解压后无法双击，可在终端执行 `sh run.command`。 |
+| Windows | 安装提供 `redis-server.exe` 的 Windows 兼容发行版，将其目录加入 PATH（`where.exe redis-server` 可确认），再双击 [run.bat](run.bat)。仅安装 WSL 内的 Redis 不会提供这个命令。 |
 
-两套脚本直接运行 Java，优先选择 `target/heye-1.0.0.jar`，其次选择 `heye.jar`。看到 `Started HeyeApplication` 后即可访问，按 Ctrl+C 停止。SQLite 默认保存在项目目录的 `heye.db`，Redis 可选。
+两套脚本均无需 Docker。优先运行 `target/heye-1.0.0.jar`，其次是 `heye.jar`，都没有时用 Maven Wrapper 联网构建。看到 `Started HeyeApplication` 后即可访问。SQLite 默认保存在项目目录的 `heye.db`。
+
+脚本默认设置 `HEYE_LOCAL_REDIS=true`。应用先检查 `127.0.0.1:6380`，有 Redis 就复用，否则启动仅监听回环地址、不持久化的 Redis。按 Ctrl+C 退出时只停止本次启动的 Redis。未安装或启动失败时商城仍可通过 SQLite 运行。设置 `HEYE_LOCAL_REDIS=false` 可关闭自动启动；使用已有的 6379 服务时设置 `REDIS_PORT=6379`。配置远程地址、密码或 `HEYE_CACHE=false` 时不会启动本机进程。
 
 修改源码后，macOS 执行 `./mvnw clean package`，Windows 执行 `.\mvnw.cmd clean package`，再双击脚本。也可以用 IntelliJ IDEA 打开 `pom.xml`，运行 `cn.heye.HeyeApplication`，工作目录选项目根目录。
 
@@ -27,11 +29,12 @@ docker compose up -d --build --wait app
 
 - 同时启动商城和 Redis。停止时执行 `docker compose --profile app stop`。本机 Java 和 Docker 默认都使用 18080 端口，切换前先停止另一种方式。
 - Docker 使用独立的 `heye-data` 卷保存 SQLite，和本机 `heye.db` 的数据分开。重建容器会保留数据，请勿用 `down -v` 停止服务。
-- 容器模式下登录页不显示自动填充按钮，请手动输入[演示账号](#角色入口)。
+- 此 Compose 文件只发布到 `127.0.0.1`，默认设置 `HEYE_DOCKER_DEMO=true`，用 `localhost` 或 `127.0.0.1` 打开登录页可自动填充。其他部署默认不开启此例外。容器无法判断宿主机实际发布范围，Host 不能作为访问控制；不要让不可信容器加入演示网络。更改端口绑定、添加反向代理或对外部署前必须关闭演示并更换预置密码。
+- 在项目根目录的 `.env` 中设置 `HEYE_DEMO_ACCOUNTS=false`，再执行上面的启动命令即可隐藏全部演示按钮。仅关闭容器例外可用 `HEYE_DOCKER_DEMO=false`。隐藏按钮不会停用账号。
 
 ### 可选的 Redis 工具
 
-本机 Java 模式需要缓存时执行 `docker compose up -d redis`。两种模式都可执行 `docker compose --profile tools up -d` 启动 Redis 和 [Redis Insight](http://127.0.0.1:5540/)。单独停止可视化工具可执行 `docker compose --profile tools stop redisinsight`。
+本机 Redis 可用桌面客户端连接 `127.0.0.1:6380`。若希望本机 Java 复用容器 Redis，先执行 `docker compose up -d --wait redis`，再启动脚本。使用容器 Redis 时可执行 `docker compose --profile tools up -d` 启动 [Redis Insight](http://127.0.0.1:5540/)。单独停止可视化工具可执行 `docker compose --profile tools stop redisinsight`。
 
 ## 在 Redis Insight 里看到商城缓存
 
@@ -56,7 +59,7 @@ docker compose up -d --build --wait app
 
 | 现象 | 处理方法 |
 | --- | --- |
-| 商城能打开，5540 打不开 | 在项目目录执行 `docker compose --profile tools ps`。如果没有运行中的 `redisinsight`，执行 `docker compose --profile tools up -d`，等待启动后访问 [http://127.0.0.1:5540/](http://127.0.0.1:5540/)。 |
+| 商城能打开，5540 打不开 | 脚本启动的本机 Redis 请用桌面客户端连接 `127.0.0.1:6380`。此时再启动容器 Redis 会占用同一端口。使用容器 Redis 时，执行 `docker compose --profile tools up -d`，等待启动后访问 [http://127.0.0.1:5540/](http://127.0.0.1:5540/)。 |
 | Redis Insight 有连接却看不到键 | 先打开商城首页和一条溯源记录，确认选择 DB 0，再用 `heye:*` 刷新。缓存写入 5 分钟后过期，重新访问即可生成。用户、订单、评价保存在 SQLite。 |
 | 工作台显示“已回退至 SQLite” | 使用本项目 Compose 时执行 `docker compose exec redis redis-cli ping`，正常应返回 `PONG`。本机 Java 连接 `127.0.0.1:6380`，Docker 商城连接 `redis:6379`，等待约 15 秒后重新访问商城，再刷新工作台。 |
 | 提示端口已占用 | 先确认原服务是否已在运行。商城需要改端口时，在同一 PowerShell 窗口执行 `$env:SERVER_PORT="18081"`，再运行 `.\run.bat`，浏览器地址相应改为 `http://localhost:18081/`。 |
@@ -67,7 +70,7 @@ docker compose up -d --build --wait app
 
 ## 角色入口
 
-在本机 [登录页](http://127.0.0.1:18080/login) 选择“用户”“商户”或“管理员”即可填入对应的演示账号和密码，再点击“登录”。“更多商户”可选择其他店铺。仅本机回环访问且服务绑定回环地址时显示，停用账号自动隐藏。设置环境变量 `HEYE_DEMO_ACCOUNTS=false` 后重启可关闭这个区域。
+在本机 [登录页](http://127.0.0.1:18080/login) 选择“用户”“商户”或“管理员”即可填入对应的演示账号和密码，再点击“登录”。“更多商户”可选择其他店铺。除上述 Docker 演示模式外，仅本机回环访问且服务绑定回环地址时显示，停用账号自动隐藏。设置环境变量 `HEYE_DEMO_ACCOUNTS=false` 后重启可关闭这个区域。
 
 | 账号 | 密码 | 入口与职责 |
 | --- | --- | --- |
